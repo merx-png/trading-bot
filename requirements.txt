@@ -1,0 +1,7 @@
+alpaca-py>=0.43,<1.0
+pandas>=2.2
+numpy>=1.26
+pyyaml>=6.0
+requests>=2.31
+huggingface_hub>=0.24
+pytest>=8.0

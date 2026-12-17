@@ -1,0 +1,121 @@
+name: Trading (paper)
+
+on:
+  schedule:
+    # ogni 15 minuti, tutti i giorni: orario di Wall Street (il bot sceglie la routine in base all'orologio
+    # di Alpaca) e, a borsa chiusa, controllo degli stop sulle crypto
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Routine da eseguire (auto = in base all'orario)"
+        required: true
+        default: auto
+        type: choice
+        options: [auto, open, check, close, offhours]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trading-bot
+  cancel-in-progress: false
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+      ALPACA_PAPER: "true"
+      BOT_DISABLED: ${{ vars.BOT_DISABLED }}
+    steps:
+      # punta attuale del branch (non lo SHA dell'evento): un job in coda non deve ripartire da uno stato vecchio
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Installa le dipendenze
+        run: pip install -r requirements.txt
+
+      - name: Scegli la routine
+        id: plan
+        run: |
+          if [ "${{ github.event.inputs.mode }}" != "" ] && [ "${{ github.event.inputs.mode }}" != "auto" ]; then
+            echo "mode=${{ github.event.inputs.mode }}" >> "$GITHUB_OUTPUT"
+          else
+            python -m bot.main plan
+          fi
+
+      - name: Recupera il modello LLM dalla cache
+        if: steps.plan.outputs.mode == 'open' || steps.plan.outputs.mode == 'close'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: llm-qwen3-4b-q4km-v1
+
+      - name: Recupera llama.cpp compilato dalla cache
+        id: llama-cache
+        if: steps.plan.outputs.mode == 'open' || steps.plan.outputs.mode == 'close'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-llama-cpp-py311-v1
+
+      # se l'installazione fallisce il bot gira lo stesso: l'agente usa il fallback di config.yaml
+      - name: Installa llama.cpp (solo CPU)
+        id: llama
+        if: steps.plan.outputs.mode == 'open' || steps.plan.outputs.mode == 'close'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          pip install "llama-cpp-python>=0.3.9" --prefer-binary \
+            --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+      # la cache si salva solo se l'installazione è riuscita (altrimenti resterebbe vuota per sempre)
+      - name: Salva llama.cpp compilato nella cache
+        if: steps.llama.outcome == 'success' && steps.llama-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-llama-cpp-py311-v1
+
+      - name: Esegui il bot
+        if: steps.plan.outputs.mode != 'nokeys'
+        timeout-minutes: 18
+        run: |
+          MODE="${{ steps.plan.outputs.mode }}"
+          if [ "$MODE" = "disabled" ]; then
+            python -m bot.main run
+          else
+            python -m bot.main run --mode "$MODE"
+          fi
+
+      - name: Salva stato e dati della dashboard
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          git add state docs/data
+          if git diff --cached --quiet; then
+            echo "Nessuna modifica da salvare"
+            exit 0
+          fi
+          git commit -m "bot: ${{ steps.plan.outputs.mode }} $(date -u +%Y-%m-%dT%H:%MZ)"
+          # in caso di conflitto sui file di stato vince la versione di questo job (la più recente)
+          for i in 1 2 3; do
+            if git pull --rebase -X theirs; then
+              git push && exit 0
+            else
+              git rebase --abort || true
+            fi
+            sleep 5
+          done
+          exit 1

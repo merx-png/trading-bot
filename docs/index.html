@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading bot · conto paper</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f6f4; --surface-1: #ffffff; --line: #e4e4e0;
+    --text-primary: #191919; --text-secondary: #666666;
+    --series-1: #257de0; --pos: #006c10; --neg: #c42b2c; --warn-bg: #fff4d6; --warn-ink: #6b4a00;
+    --grid: #ececea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111111; --surface-1: #191919; --line: #2c2c2c;
+      --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --series-1: #338ced; --pos: #3ccb55; --neg: #f27273; --warn-bg: #3a2f10; --warn-ink: #fbd77a;
+      --grid: #262626;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary);
+         font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 20px; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
+  .badge { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px;
+           border: 1px solid var(--line); color: var(--text-secondary); }
+  .muted { color: var(--text-secondary); font-size: 13px; }
+  .alert { background: var(--warn-bg); color: var(--warn-ink); padding: 10px 14px; border-radius: 10px;
+           margin-bottom: 16px; font-weight: 500; }
+  .grid { display: grid; gap: 14px; }
+  .kpis { grid-template-columns: repeat(6, 1fr); margin-bottom: 14px; }
+  @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 520px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  footer { margin-top: 18px; font-size: 13px; color: var(--text-secondary); }
+  footer a { color: inherit; }
+  .kpi .hint { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+  .state { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; }
+  .state.ok { color: var(--pos); border: 1px solid var(--pos); }
+  .state.bad { color: var(--neg); border: 1px solid var(--neg); }
+  tr.few td { color: var(--text-secondary); }
+  .two { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 800px) { .two { grid-template-columns: 1fr; } }
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .kpi .label { font-size: 12px; color: var(--text-secondary); }
+  .kpi .value { font-size: clamp(18px, 1.9vw, 22px); font-weight: 650; font-variant-numeric: tabular-nums;
+                margin-top: 2px; white-space: nowrap; }
+  .pos { color: var(--pos); } .neg { color: var(--neg); }
+  .chart-wrap { position: relative; height: 300px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px;
+       border-bottom: 1px solid var(--line); padding: 6px 8px; }
+  td { border-bottom: 1px solid var(--line); padding: 7px 8px; vertical-align: top; }
+  td.num, th.num { text-align: right; }
+  tr:last-child td { border-bottom: 0; }
+  .scroll { max-height: 420px; overflow: auto; }
+  details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; margin-top: 10px; }
+  .view { font-size: 15px; }
+  .empty { color: var(--text-secondary); font-size: 13.5px; padding: 8px 0; }
+  section { margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Trading bot</h1>
+    <span class="badge">Conto PAPER · nessun denaro reale</span>
+    <span class="state" id="bot-state"></span>
+    <span class="muted" id="updated"></span>
+  </header>
+  <div id="alerts"></div>
+
+  <div class="grid kpis" id="kpis"></div>
+
+  <section class="card">
+    <h2>Andamento del conto</h2>
+    <div class="chart-wrap"><canvas id="equity" aria-label="Andamento dell'equity" role="img"></canvas></div>
+    <details><summary>Mostra i valori in tabella</summary><div class="scroll"><table id="equity-table"></table></div></details>
+  </section>
+
+  <div class="grid two">
+    <section class="card">
+      <h2>Vista dell'agente all'apertura</h2>
+      <p class="muted" id="view-date"></p>
+      <p class="view" id="market-view"></p>
+      <p class="muted" id="intraday"></p>
+    </section>
+    <section class="card">
+      <h2>Revisione serale</h2>
+      <div id="review"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Classifica mercati e strategie (operazioni chiuse in paper)</h2>
+    <p class="muted">Quale mercato rende di più a parità di rischio. Ordinata per R medio: guadagno medio per operazione in multipli del rischio preso (1 R = 1% del conto). Le righe in grigio hanno meno di 10 operazioni: troppo poche per giudicare.</p>
+    <div class="scroll"><table id="ranking"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Posizioni aperte</h2>
+    <div class="scroll"><table id="positions"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Validazione delle strategie (backtest fuori campione)</h2>
+    <p class="muted" id="validation-updated"></p>
+    <div class="scroll"><table id="validation"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Operazioni chiuse</h2>
+    <div class="scroll"><table id="trades"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Diario del bot</h2>
+    <div class="scroll"><table id="events"></table></div>
+  </section>
+  <footer>Per fermare il bot o capire un errore: <a href="https://github.com/merx-png/trading-bot#fermare-il-bot-kill-switch">istruzioni nel README</a>.</footer>
+</main>
+
+<script>
+const STRATEGY_LABEL = {
+  trend_breakout: "Rottura dei massimi", rsi2_reversion: "Rimbalzo (RSI 2)",
+  eia_inventory: "Scorte petrolio EIA", orb_intraday: "Rottura dell'apertura"
+};
+const HORIZON_LABEL = {swing: "1-5 giorni", intraday: "In giornata"};
+const EVENT_LABEL = {
+  entry: "Acquisto", exit: "Uscita", skip: "Scartato", risk: "Rischio", halt: "Stop", error: "Errore",
+  warning: "Avviso", open: "Apertura", close: "Chiusura", validation: "Backtest", unfilled: "Non eseguito"
+};
+const lab = (map, k) => map[k] || k || "–";
+const nf = (d) => new Intl.NumberFormat("it-IT", {maximumFractionDigits: d, minimumFractionDigits: 0, useGrouping: "always"});
+const fmtUsd = v => v == null ? "–" : nf(0).format(v) + " $";
+const fmtPct = v => v == null ? "–" : (v > 0 ? "+" : "") + new Intl.NumberFormat("it-IT", {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(v) + "%";
+const fmtNum = (v, d = 2) => v == null ? "–" : nf(d).format(v);
+const signCls = v => v == null ? "" : v > 0 ? "pos" : v < 0 ? "neg" : "";
+const arrow = v => v == null ? "" : v > 0 ? "▲ " : v < 0 ? "▼ " : "";
+const when = s => s ? new Date(s).toLocaleString("it-IT", {day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit"}) : "–";
+const day = s => s ? new Date(s + "T12:00:00").toLocaleDateString("it-IT", {day: "2-digit", month: "2-digit", year: "2-digit"}) : "–";
+
+async function load(name, fallback) {
+  try { const r = await fetch(`data/${name}.json?t=${Date.now()}`); if (!r.ok) throw 0; return await r.json(); }
+  catch { return fallback; }
+}
+
+function el(tag, attrs = {}, text) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function table(id, headers, rows, emptyMsg, rowClass) {
+  const t = document.getElementById(id);
+  t.innerHTML = "";
+  if (!rows.length) { t.replaceWith(Object.assign(el("div", {class: "empty", id}), {textContent: emptyMsg})); return; }
+  const tr = el("tr");
+  headers.forEach(h => tr.appendChild(el("th", h.num ? {class: "num"} : {}, h.label)));
+  const thead = el("thead"); thead.appendChild(tr); t.appendChild(thead);
+  const tb = el("tbody");
+  rows.forEach((r, ri) => {
+    const row = el("tr", rowClass && rowClass(ri) ? {class: rowClass(ri)} : {});
+    r.forEach((c, i) => {
+      const cell = typeof c === "object" && c !== null ? c : {text: c};
+      const cls = [headers[i].num ? "num" : "", cell.cls || ""].join(" ").trim();
+      row.appendChild(el("td", cls ? {class: cls} : {}, cell.text == null ? "–" : String(cell.text)));
+    });
+    tb.appendChild(row);
+  });
+  t.appendChild(tb);
+}
+
+function kpi(label, value, cls = "", hint = "") {
+  const d = el("div", {class: "card kpi"});
+  d.appendChild(el("div", {class: "label"}, label));
+  d.appendChild(el("div", {class: "value " + cls}, value));
+  if (hint) d.appendChild(el("div", {class: "hint"}, hint));
+  return d;
+}
+
+function maxDrawdown(values) {
+  let peak = -Infinity, dd = 0;
+  for (const v of values) { peak = Math.max(peak, v); dd = Math.min(dd, v / peak - 1); }
+  return dd * 100;
+}
+
+(async () => {
+  const [status, equity, trades, events, reviews, validation] = await Promise.all([
+    load("status", {}), load("equity", []), load("trades", []), load("events", []),
+    load("reviews", []), load("validation", null)]);
+  const START = status.starting_equity || 100000;
+
+  // Stato del bot: attivo, fermo o senza aggiornamenti recenti
+  document.getElementById("updated").textContent = status.updated ? "Ultimo aggiornamento " + when(status.updated) + " (ora locale)" : "In attesa della prima esecuzione";
+  const st = document.getElementById("bot-state");
+  const ageH = status.updated ? (Date.now() - new Date(status.updated)) / 36e5 : null;
+  // soglia in base all'ultima routine: a borsa chiusa (feste e weekend inclusi) lo stato si aggiorna ogni 3 ore
+  const maxAge = ["offhours", "disabled"].includes(status.mode) ? 4 : 1.5;
+  const lastEv = events[events.length - 1];
+  const failed = lastEv && lastEv.kind === "error" && status.updated && new Date(lastEv.time) >= new Date(status.updated) - 6e4;
+  const alerts = document.getElementById("alerts");
+  if (status.disabled) { st.textContent = "Fermo (kill switch)"; st.className = "state bad"; }
+  else if (ageH == null) {
+    st.textContent = "Non ancora avviato"; st.className = "state bad";
+    alerts.appendChild(el("div", {class: "alert"}, "ℹ Il bot non ha ancora girato: completa la messa in funzione del README e controlla GitHub → Actions."));
+  }
+  else if (ageH > maxAge) {
+    st.textContent = `Nessun aggiornamento da ${Math.floor(ageH)} ore`; st.className = "state bad";
+    alerts.appendChild(el("div", {class: "alert"}, "⚠ Il bot non si aggiorna da un po': controlla GitHub → Actions (README, \"Problemi tipici\")."));
+  }
+  else if (failed) { st.textContent = "Errore all'ultima esecuzione"; st.className = "state bad"; }
+  else { st.textContent = "Bot attivo"; st.className = "state ok"; }
+
+  if (status.disabled) alerts.appendChild(el("div", {class: "alert"}, "⚠ Kill switch attivo: il bot chiude le posizioni e non apre nulla."));
+  if (status.halted_today) alerts.appendChild(el("div", {class: "alert"}, "⚠ Limite di perdita giornaliera raggiunto: tutto chiuso, stop fino a domani."));
+  if (status.agent_source === "fallback") alerts.appendChild(el("div", {class: "alert"}, "ℹ All'apertura l'LLM non era disponibile: hanno deciso solo strategie e risk manager."));
+  const lastErr = [...events].reverse().find(e => e.kind === "error" && Date.now() - new Date(e.time) < 864e5);
+  if (lastErr) alerts.appendChild(el("div", {class: "alert"}, `⚠ Errore nelle ultime 24 ore (${when(lastErr.time)}): ${lastErr.message}. Dettagli nel diario e in GitHub → Actions.`));
+
+  // KPI
+  const eq = status.equity ?? (equity.length ? equity[equity.length - 1].equity : null);
+  const totRet = eq != null ? (eq / START - 1) * 100 : null;
+  const closed = trades.filter(t => t.pnl_usd != null);
+  const wins = closed.filter(t => t.pnl_usd > 0);
+  const gross = closed.reduce((a, t) => a + (t.pnl_usd > 0 ? t.pnl_usd : 0), 0);
+  const loss = -closed.reduce((a, t) => a + (t.pnl_usd < 0 ? t.pnl_usd : 0), 0);
+  const dd = equity.length ? maxDrawdown([START, ...equity.map(e => e.equity)]) : null;
+  const kp = document.getElementById("kpis");
+  kp.appendChild(kpi("Valore del conto", fmtUsd(eq), "", "Partenza " + fmtUsd(START)));
+  kp.appendChild(kpi("Rendimento totale", arrow(totRet) + fmtPct(totRet), signCls(totRet)));
+  kp.appendChild(kpi("Calo massimo", dd == null ? "–" : fmtPct(dd), dd < 0 ? "neg" : "", "Peggior discesa da un massimo"));
+  kp.appendChild(kpi("Operazioni chiuse", String(closed.length)));
+  kp.appendChild(kpi("Operazioni in utile", closed.length ? fmtNum(wins.length / closed.length * 100, 0) + "%" : "–"));
+  kp.appendChild(kpi("Profit factor", loss > 0 ? fmtNum(gross / loss) : (gross > 0 ? "∞" : "–"), "", "Guadagni ÷ perdite: sopra 1 = in utile"));
+
+  // Grafico: una sola serie, niente legenda, tooltip a mirino
+  const css = getComputedStyle(document.documentElement);
+  const c = n => css.getPropertyValue(n).trim();
+  if (equity.length && window.Chart) {
+    new Chart(document.getElementById("equity"), {
+      type: "line",
+      data: {labels: equity.map(e => day(e.date)), datasets: [{
+        data: equity.map(e => e.equity), borderColor: c("--series-1"), borderWidth: 2,
+        pointRadius: 0, pointHoverRadius: 5, pointHoverBorderWidth: 2, pointHoverBorderColor: c("--surface-1"),
+        pointHoverBackgroundColor: c("--series-1"), tension: 0.2, fill: false}]},
+      options: {
+        maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+        plugins: {legend: {display: false}, tooltip: {displayColors: false,
+          callbacks: {label: ctx => fmtUsd(ctx.parsed.y) + "  (" + fmtPct((ctx.parsed.y / START - 1) * 100) + ")"}}},
+        scales: {
+          x: {grid: {display: false}, ticks: {color: c("--text-secondary"), maxTicksLimit: 8}, border: {color: c("--line")}},
+          y: {grid: {color: c("--grid")}, ticks: {color: c("--text-secondary"), callback: v => fmtUsd(v)}, border: {display: false}}
+        }
+      }
+    });
+  } else {
+    document.querySelector(".chart-wrap").replaceWith(el("div", {class: "empty"}, "Il grafico compare dopo la prima chiusura di giornata."));
+  }
+  table("equity-table", [{label: "Data"}, {label: "Valore del conto", num: true}],
+        [...equity].reverse().map(e => [day(e.date), fmtUsd(e.equity)]), "Nessun dato.");
+
+  // Agente
+  document.getElementById("view-date").textContent = status.open_date ? "Del " + day(status.open_date) : "";
+  document.getElementById("market-view").textContent = status.market_view || "Nessuna analisi ancora.";
+  const intr = status.intraday_allowed || [];
+  document.getElementById("intraday").textContent = "Mercati intraday consentiti: " + (intr.length ? intr.join(", ") : "nessuno");
+  const rv = document.getElementById("review");
+  const last = reviews[reviews.length - 1];
+  if (last) {
+    rv.appendChild(el("p", {class: "muted"}, "Del " + day(last.date)));
+    rv.appendChild(el("p", {}, last.review));
+    if (last.lessons && last.lessons.length) {
+      const ul = el("ul"); last.lessons.forEach(l => ul.appendChild(el("li", {}, l))); rv.appendChild(ul);
+    }
+  } else rv.appendChild(el("p", {class: "empty"}, "Nessuna revisione ancora."));
+
+  // Classifica per mercato e strategia: i gruppi con meno di 10 operazioni vanno in fondo, in grigio
+  const MIN_N = 10;
+  const groups = {};
+  closed.forEach(t => {
+    const k = t.symbol + "|" + t.strategy;
+    (groups[k] ||= {symbol: t.symbol, strategy: t.strategy, horizon: t.horizon, n: 0, w: 0, pnl: 0, r: 0, rn: 0});
+    const g = groups[k]; g.n++; g.pnl += t.pnl_usd; if (t.pnl_usd > 0) g.w++;
+    if (t.r != null) { g.r += t.r; g.rn++; }
+  });
+  const ranked = Object.values(groups).map(g => ({...g, avgR: g.rn ? g.r / g.rn : null}))
+    .sort((a, b) => ((b.n >= MIN_N) - (a.n >= MIN_N)) || ((b.avgR ?? -99) - (a.avgR ?? -99)));
+  table("ranking",
+    [{label: "Mercato"}, {label: "Strategia"}, {label: "Orizzonte"}, {label: "Operazioni", num: true},
+     {label: "In utile", num: true}, {label: "R medio", num: true}, {label: "Risultato", num: true}],
+    ranked.map(g => [g.symbol, lab(STRATEGY_LABEL, g.strategy), lab(HORIZON_LABEL, g.horizon),
+      g.n < MIN_N ? g.n + " (pochi dati)" : g.n, fmtNum(g.w / g.n * 100, 0) + "%",
+      {text: arrow(g.avgR) + fmtNum(g.avgR), cls: g.n < MIN_N ? "" : signCls(g.avgR)},
+      {text: arrow(g.pnl) + fmtUsd(g.pnl), cls: g.n < MIN_N ? "" : signCls(g.pnl)}]),
+    "Ancora nessuna operazione chiusa: la classifica si riempie nelle prossime settimane.",
+    i => ranked[i].n < MIN_N ? "few" : "");
+
+  // Posizioni aperte
+  table("positions",
+    [{label: "Mercato"}, {label: "Strategia"}, {label: "Orizzonte"}, {label: "Quantità", num: true},
+     {label: "Ingresso", num: true}, {label: "Stop", num: true}, {label: "Obiettivo", num: true},
+     {label: "Rischio", num: true}, {label: "Motivo dell'agente"}],
+    (status.open_positions || []).map(p => [p.symbol, lab(STRATEGY_LABEL, p.strategy), lab(HORIZON_LABEL, p.horizon),
+      fmtNum(p.qty, 6), fmtNum(p.entry_price), fmtNum(p.stop_price), fmtNum(p.target_price), fmtUsd(p.risk_usd),
+      p.agent_reason]),
+    "Nessuna posizione aperta.");
+
+  // Validazione
+  if (validation) {
+    document.getElementById("validation-updated").textContent = "Ultimo backtest: " + when(validation.updated) +
+      ". Una strategia opera solo se approvata sui dati che non ha usato per il test.";
+    table("validation",
+      [{label: "Strategia"}, {label: "Esito"}, {label: "Operazioni", num: true}, {label: "Profit factor", num: true},
+       {label: "R medio", num: true}, {label: "Calo massimo", num: true}, {label: "Mercati attivi"}],
+      Object.entries(validation.strategies).map(([n, v]) => [lab(STRATEGY_LABEL, n),
+        {text: v.validated ? "✓ approvata" : "✗ esclusa", cls: v.validated ? "pos" : "neg"},
+        v.out_of_sample.trades, fmtNum(v.out_of_sample.profit_factor), fmtNum(v.out_of_sample.expectancy_r, 3),
+        fmtPct(v.out_of_sample.max_dd_pct), (v.symbols || []).join(", ") || "–"]),
+      "Nessuna validazione.");
+  } else {
+    document.getElementById("validation").replaceWith(el("div", {class: "empty"}, "Il primo backtest gira alla prima apertura, oppure a mano da GitHub → Actions."));
+  }
+
+  // Operazioni chiuse
+  table("trades",
+    [{label: "Chiusa"}, {label: "Mercato"}, {label: "Strategia"}, {label: "Ingresso", num: true},
+     {label: "Uscita", num: true}, {label: "Risultato", num: true}, {label: "R", num: true}, {label: "Motivo uscita"}],
+    [...trades].reverse().map(t => [when(t.exit_time), t.symbol, lab(STRATEGY_LABEL, t.strategy), fmtNum(t.entry_price),
+      fmtNum(t.exit_price), {text: arrow(t.pnl_usd) + fmtUsd(t.pnl_usd), cls: signCls(t.pnl_usd)}, fmtNum(t.r),
+      t.exit_reason]),
+    "Nessuna operazione chiusa.");
+
+  // Diario
+  table("events", [{label: "Quando"}, {label: "Tipo"}, {label: "Evento"}, {label: "Dettaglio"}],
+    [...events].reverse().slice(0, 150).map(e => [when(e.time), lab(EVENT_LABEL, e.kind),
+      Object.entries(STRATEGY_LABEL).reduce((m, [k, v]) => m.replaceAll(k, v), e.message || ""),
+      e.reason || e.error || e.market_view || ""]),
+    "Il diario si riempie alla prima esecuzione.");
+})();
+</script>
+</body>
+</html>

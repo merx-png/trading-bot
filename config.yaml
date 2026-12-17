@@ -1,0 +1,75 @@
+# Configurazione del bot. Tutti i limiti di rischio stanno qui.
+# Il risk manager li applica sempre: l'agente LLM non può superarli.
+
+account:
+  paper_only: true            # il codice rifiuta di partire se non è un conto paper
+  starting_equity: 100000     # solo per riferimento nella dashboard
+
+risk:
+  risk_per_trade_pct: 1.0     # perdita massima prevista per operazione (% dell'equity)
+  max_daily_loss_pct: 3.0     # oltre questa perdita giornaliera: chiude tutto e si ferma fino al giorno dopo
+  max_open_positions: 5
+  max_position_pct: 20.0      # nessuna posizione può superare il 20% dell'equity
+  min_stop_distance_pct: 0.3  # stop troppo vicini vengono allargati a questo minimo
+
+universe:
+  # Strumenti negoziabili su Alpaca (azioni/ETF USA e crypto).
+  swing_stocks: [SPY, QQQ, IWM, XLF, USO, XLE, GLD, TLT]
+  swing_crypto: [BTC/USD, ETH/USD]
+  intraday: [SPY, QQQ, USO, XLE]
+  oil: [USO, XLE]             # strumenti legati al petrolio per la strategia sulle scorte EIA
+
+strategies:
+  trend_breakout:
+    enabled: true
+    horizon: swing
+    lookback: 20
+    trend_sma: 100
+    stop_atr: 2.0
+    target_atr: 4.0
+    max_hold_bars: 5
+  rsi2_reversion:
+    enabled: true
+    horizon: swing
+    rsi_entry: 10
+    trend_sma: 200
+    exit_sma: 5
+    stop_atr: 2.5
+    max_hold_bars: 5
+  eia_inventory:
+    enabled: true
+    horizon: swing
+    surprise_threshold_mbbl: 2.0   # calo scorte maggiore della media di 5 settimane di almeno 2 milioni di barili
+    stop_atr: 2.0
+    target_atr: 3.0
+    max_hold_bars: 5
+  orb_intraday:
+    enabled: true
+    horizon: intraday
+    opening_bars: 2               # 2 barre da 15 minuti = primi 30 minuti
+    last_entry_time: "12:00"      # ora di New York
+    target_r: 2.0                 # obiettivo = 2 volte il rischio
+
+backtest:
+  daily_years: 3
+  intraday_days: 90
+  oos_fraction: 0.3              # ultimo 30% dei dati usato come verifica fuori campione
+  min_trades_oos: 15
+  min_profit_factor: 1.1
+  commission_bps: 1.0            # costi per lato in punti base
+  slippage_bps: 3.0
+  crypto_fee_bps: 25.0           # commissione Alpaca sulle crypto a mercato, per lato (da verificare sul sito Alpaca)
+
+schedule:
+  open_routine_after_min: 5      # minuti dopo l'apertura per la routine di apertura
+  close_routine_before_min: 30   # minuti prima della chiusura: con job ogni 15 min ci sono almeno 2 tentativi
+
+agent:
+  enabled: true
+  model_repo: Qwen/Qwen3-4B-GGUF
+  model_file: Qwen3-4B-Q4_K_M.gguf   # licenza Apache-2.0
+  context_tokens: 6144
+  max_output_tokens: 900
+  temperature: 0.2
+  # Se l'LLM non risponde o sbaglia formato: "approve_all" lascia decidere alle regole, "skip_all" non apre nulla.
+  fallback: approve_all

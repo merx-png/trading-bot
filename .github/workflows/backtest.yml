@@ -1,0 +1,41 @@
+name: Validazione strategie (backtest)
+
+on:
+  schedule:
+    - cron: "0 6 * * 0"   # ogni domenica alle 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trading-bot-backtest
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m bot.main validate
+      - name: Salva i risultati
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          git add docs/data/validation.json
+          git diff --cached --quiet && exit 0
+          git commit -m "bot: validazione settimanale"
+          for i in 1 2 3; do if git pull --rebase -X theirs; then git push && exit 0; else git rebase --abort || true; fi; sleep 5; done
+          exit 1
