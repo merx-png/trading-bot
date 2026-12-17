@@ -21,7 +21,7 @@ dati reali ──> strategie testate ──> agente LLM ──> risk manager ─
 | Blocco | File | Cosa fa |
 |---|---|---|
 | Dati | `bot/data.py` | Prezzi giornalieri e da 15 minuti (Alpaca, feed IEX gratuito), scorte settimanali USA di greggio (EIA), posizioni dei fondi sul WTI (CFTC COT) |
-| Strategie | `bot/strategies.py` | 3 strategie da 1-5 giorni + 1 in giornata. Solo acquisti (long) |
+| Strategie | `bot/strategies.py` | 3 strategie da 1-5 giorni, 2 di settimane, 1 in giornata. Solo acquisti (long) |
 | Backtest | `bot/backtest.py` | Simula con costi, conta lo stop se nella stessa barra si toccano stop e obiettivo, verifica sull'ultimo 30% dei dati |
 | Agente | `bot/agent.py` | Qwen3-4B (licenza Apache-2.0) su CPU con llama.cpp. Approva o scarta i segnali e scrive il perché. Non calcola prezzi e non può inventare operazioni |
 | Rischio | `bot/risk.py` | 1% di rischio per operazione, max 5 posizioni, max 20% del conto per posizione, stop a -3% in un giorno |
@@ -44,6 +44,8 @@ istruirlo meglio partendo da quegli errori.
 | Rottura dei massimi | `trend_breakout` | 1-5 giorni | Il prezzo supera il massimo degli ultimi 20 giorni dentro un trend rialzista (sopra la media a 100 giorni) |
 | Rimbalzo (RSI 2) | `rsi2_reversion` | 1-5 giorni | Forte ribasso di breve dentro un trend rialzista di lungo: si compra il rimbalzo |
 | Scorte petrolio EIA | `eia_inventory` | 1-5 giorni | Le scorte USA di greggio calano più del solito: rialzo atteso su USO e XLE |
+| Trend di settimane | `trend_weekly` | 1-12 settimane | Il prezzo supera il massimo di 55 giorni con la media a 50 sopra quella a 200. Si esce quando scende sotto il minimo degli ultimi 20 giorni |
+| Rotazione sui più forti | `momentum_rotation` | 1-16 settimane | Ogni venerdì tiene i 3 mercati con il rendimento migliore degli ultimi 6 mesi, se sopra la media a 200. Solo azioni/ETF; le crypto entrano solo nella classifica |
 | Rottura dell'apertura | `orb_intraday` | in giornata | Il prezzo supera il range dei primi 30 minuti, sopra il prezzo medio del giorno. Chiusa sempre prima della fine della seduta |
 
 Ogni domenica il backtest rivaluta le strategie. Una strategia opera solo se, sui dati che il test non ha
@@ -149,7 +151,8 @@ Dopo ogni modifica i test girano da soli (**Actions → Test**): se diventano ro
   movimenti molto rapidi la perdita può superare l'1% previsto.
 - Se sul conto compare una posizione che il bot non conosce (es. aperta a mano), il bot la chiude per
   sicurezza. Non operare a mano su questo conto paper.
-- Orizzonte massimo oggi: 5 giorni. Operazioni settimanali e mensili sono nelle prossime fasi.
+- Le operazioni di settimane hanno pochi casi nella storia (circa 20 in 3 anni per strategia): i loro risultati
+  passati sono indicativi, non affidabili.
 - GitHub Actions può avviare i job con qualche minuto di ritardo. Per questo l'intraday lavora su barre da
   15 minuti e viene chiuso dalle 15:15. Se un ritardo fa saltare tutti i controlli del pomeriggio, la
   posizione intraday viene chiusa all'apertura del giorno dopo e il diario lo segnala.
@@ -174,10 +177,15 @@ Il passaggio richiede una modifica esplicita al codice (oggi bloccato) e un cont
 
 ## Prossime fasi
 
-- **Operazioni settimanali e mensili**: strategie di trend di medio periodo, da validare come le altre.
 - **Immagini satellitari dei serbatoi**: vedi "Il tuo esempio del petrolio". Nuova fonte in `bot/data.py`
   e nuova strategia, solo se la strategia sulle scorte EIA funziona.
 - Più mercati (futures, Europa) con un broker diverso, se i risultati lo giustificano.
+
+## Simulazione storica
+
+`sim/simulate.py` fa girare le regole del bot mese per mese sugli ultimi 3 anni di prezzi reali (Yahoo Finance),
+con un conto valutato ogni giorno a prezzi di mercato. Gira su GitHub (**Actions → Simulazione storica**) e
+salva i risultati in `sim/results/` (`variants.json` confronta più impostazioni di rischio).
 
 ## Per chi sviluppa (facoltativo)
 
