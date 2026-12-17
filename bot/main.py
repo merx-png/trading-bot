@@ -502,7 +502,18 @@ def routine_close(broker, agent_factory, cfg: dict, journal: Journal, market_ope
             if reason:
                 close_position(broker, journal, key, positions, reason)
 
-    # 3) equity e revisione dell'agente
+    # 3) gli stop GTC di Alpaca scadono dopo un certo periodo: per le posizioni lunghe su azioni li ricontrolla
+    if market_open:
+        for key, pos in journal.positions.items():
+            if pos["horizon"] == "intraday" or is_crypto(pos["symbol"]) or not pos.get("confirmed"):
+                continue
+            try:
+                if broker.ensure_stop(pos["symbol"], pos["qty"], pos["stop_price"]):
+                    journal.event("warning", f"Stop di {key} reinserito sul broker a {pos['stop_price']}")
+            except Exception as e:
+                journal.event("error", f"Controllo stop di {key} fallito", error=str(e)[:300])
+
+    # 4) equity e revisione dell'agente
     account = broker.account()
     journal.snapshot_equity(today, account["equity"])
     todays = [t for t in journal.trades if t.get("exit_time") and

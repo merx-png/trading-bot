@@ -16,7 +16,8 @@ import pandas as pd
 from .strategies import STRATEGIES, peers_for, universe_for
 
 
-def run_symbol(df: pd.DataFrame, sig: pd.DataFrame, max_hold: int | None, cost_bps: float, symbol: str) -> list[dict]:
+def run_symbol(df: pd.DataFrame, sig: pd.DataFrame, max_hold: int | None, cost_bps: float, symbol: str,
+               close_open_at_end: bool = False) -> list[dict]:
     c = cost_bps / 10_000
     o, h, l, cl = (df[k].to_numpy() for k in ("open", "high", "low", "close"))
     entry_sig = sig["entry"].to_numpy()
@@ -48,8 +49,10 @@ def run_symbol(df: pd.DataFrame, sig: pd.DataFrame, max_hold: int | None, cost_b
             if exit_px is not None:
                 break
             j += 1
-        if exit_px is None:  # posizione ancora aperta a fine dati: non contata
-            break
+        if exit_px is None:  # posizione ancora aperta a fine dati
+            if not close_open_at_end:
+                break
+            j, exit_px, reason = n - 1, cl[n - 1], "fine dati (ancora aperta)"
         entry_net, exit_net = entry * (1 + c), exit_px * (1 - c)
         trades.append(
             {
@@ -124,7 +127,7 @@ def validate(cfg: dict, daily: dict, intraday: dict, eia=None) -> dict:
         start = min(t[0] for t in times)
         end = max(t[-1] for t in times)
         cutoff = start + (end - start) * (1 - bt["oos_fraction"])
-        ins = [t for t in trades if t["entry_time"] < cutoff]
+        ins = [t for t in trades if t["exit_time"] < cutoff]  # nessuna informazione dal periodo di verifica
         # I mercati si scelgono SOLO sul periodo nel campione: il fuori campione resta una verifica indipendente.
         symbols, per_symbol = [], {}
         for sym in sorted({t["symbol"] for t in trades}):

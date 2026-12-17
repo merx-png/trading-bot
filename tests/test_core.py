@@ -150,9 +150,11 @@ def test_symbol_selection_uses_in_sample_only(cfg):
     base = pd.Timestamp("2026-01-01", tz="UTC")
     for k in range(10):  # nel campione: A e B buoni
         for s in ("A", "B"):
-            trades.append({"symbol": s, "entry_time": base + pd.Timedelta(days=k), "r": 1.0})
+            trades.append({"symbol": s, "entry_time": base + pd.Timedelta(days=k),
+                           "exit_time": base + pd.Timedelta(days=k + 1), "r": 1.0})
     for k in range(10):  # fuori campione: B pessimo
-        trades.append({"symbol": "B", "entry_time": base + pd.Timedelta(days=100 + k), "r": -1.0})
+        trades.append({"symbol": "B", "entry_time": base + pd.Timedelta(days=100 + k),
+                       "exit_time": base + pd.Timedelta(days=101 + k), "r": -1.0})
     orig = bt.backtest_strategy
     bt.backtest_strategy = lambda name, data, cfg, eia=None: [dict(t, strategy=name) for t in trades]
     try:
@@ -189,3 +191,12 @@ def test_momentum_picks_strongest(cfg):
     assert sig_a["entry"].sum() > 10
     for s in "BCDE":
         assert momentum_rotation(data[s], p, peers=peers, symbol=s)["entry"].iloc[300:].sum() == 0
+
+
+def test_momentum_never_enters_crypto(cfg):
+    from bot.strategies import momentum_rotation
+
+    data = {"BTC/USD": make_daily(n=400, seed=1, drift=0.01), "SPY": make_daily(n=400, seed=2)}
+    peers = {s: d["close"] for s, d in data.items()}
+    sig = momentum_rotation(data["BTC/USD"], cfg["strategies"]["momentum_rotation"], peers=peers, symbol="BTC/USD")
+    assert sig["entry"].sum() == 0

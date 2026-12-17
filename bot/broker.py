@@ -221,9 +221,11 @@ class Broker:
         from alpaca.trading.requests import GetOrdersRequest
 
         pat = re.compile(rf"^(sw|wk|in)-([a-z0-9_]+)-{re.escape(key)}-(\d{{8}})$")
+        # le posizioni "weekly" possono durare 3-4 mesi: si cerca fino a 150 giorni indietro
+        sym = None if len(key) > 5 and key.endswith("USD") else key
         orders = self.client.get_orders(GetOrdersRequest(
-            status=QueryOrderStatus.ALL, after=datetime.now(timezone.utc) - timedelta(days=10), nested=True,
-            limit=500))
+            status=QueryOrderStatus.ALL, after=datetime.now(timezone.utc) - timedelta(days=150), nested=True,
+            limit=500, symbols=[sym] if sym else None))
         for o in sorted(orders, key=lambda o: o.submitted_at or datetime.min.replace(tzinfo=timezone.utc),
                         reverse=True):
             m = pat.match(o.client_order_id or "")

@@ -126,13 +126,20 @@ def momentum_rotation(df: pd.DataFrame, p: dict, peers: dict | None = None, symb
     """Rotazione sui mercati più forti: ogni venerdì si tengono i top_n per rendimento degli ultimi ~6 mesi,
     solo se sopra la media a 200 giorni. Si esce quando il mercato scivola fuori dai migliori."""
     out = _frame(df)
-    if not peers or symbol not in peers:
+    # le crypto servono solo come termine di confronto: il venerdì sera non c'è una routine di apertura
+    # per comprarle subito, quindi il bot reale non potrebbe seguire il segnale come nel backtest
+    if not peers or symbol not in peers or "/" in symbol:
         return out
     days = df.index.tz_convert(None).normalize()
-    mom = pd.DataFrame({
-        s: (c / c.shift(p["lookback"]) - 1).set_axis(c.index.tz_convert(None).normalize())
-        for s, c in peers.items()
-    })
+
+    def calendar_momentum(c: pd.Series) -> pd.Series:
+        """Rendimento su ~6 mesi di CALENDARIO, uguale per azioni (5 giorni a settimana) e crypto (7)."""
+        c = c.set_axis(c.index.tz_convert(None).normalize())
+        c = c[~c.index.duplicated()]
+        past = c.reindex(c.index - pd.Timedelta(days=p["lookback_days"]), method="ffill")
+        return c / past.to_numpy() - 1
+
+    mom = pd.DataFrame({s: calendar_momentum(c) for s, c in peers.items()})
     mom = mom[~mom.index.duplicated()].reindex(days, method="ffill")
     mom.index = df.index
     rank = mom.rank(axis=1, ascending=False)[symbol]

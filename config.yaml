@@ -54,7 +54,8 @@ strategies:
   momentum_rotation:
     enabled: true
     horizon: weekly
-    lookback: 126                 # circa 6 mesi di borsa
+    lookback_days: 182            # circa 6 mesi di calendario
+    # solo azioni/ETF come ingressi; le crypto entrano nella classifica come confronto
     top_n: 3
     stop_atr: 3.0
     max_hold_bars: 80
