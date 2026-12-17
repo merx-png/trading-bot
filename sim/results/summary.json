@@ -1,0 +1,708 @@
+{
+ "notes": [
+  "Prezzi giornalieri da 2022-12-17 a 2026-12-17",
+  "Barre 15 min da 2026-09-25"
+ ],
+ "months_tested": 34,
+ "months_with_trades": 33,
+ "positive_months_pct": 58.8,
+ "positive_months_ci95": [
+  41.2,
+  73.5
+ ],
+ "positive_months_pct_when_trading": 60.6,
+ "positive_when_trading_ci95": [
+  42.4,
+  75.8
+ ],
+ "mean_month_pct": 0.463,
+ "median_month_pct": 0.591,
+ "worst_month": {
+  "month": "2024-03",
+  "return_pct": -3.592,
+  "trades": 12,
+  "max_dd_pct": -3.98,
+  "strategies_active": "rsi2_reversion;trend_breakout",
+  "spy_return_pct": 3.27
+ },
+ "best_month": {
+  "month": "2026-08",
+  "return_pct": 4.876,
+  "trades": 11,
+  "max_dd_pct": -1.03,
+  "strategies_active": "rsi2_reversion;trend_breakout",
+  "spy_return_pct": 2.68
+ },
+ "total_return_pct_compounded": 16.26,
+ "spy_positive_months_pct": 64.7,
+ "spy_mean_month_pct": 1.388,
+ "spy_total_return_pct_compounded": 56.75,
+ "months_bot_beat_spy_pct": 35.3,
+ "approvals_by_month": {
+  "2024-02": {
+   "trend_breakout": [
+    "BTC/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2024-03": {
+   "trend_breakout": [
+    "BTC/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2024-04": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2024-05": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2024-06": {
+   "rsi2_reversion": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2024-07": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2024-08": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2024-09": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2024-10": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2024-11": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2024-12": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2025-01": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2025-02": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLF"
+   ]
+  },
+  "2025-03": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLF"
+   ]
+  },
+  "2025-04": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLF"
+   ]
+  },
+  "2025-05": {},
+  "2025-06": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2025-07": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2025-08": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2025-09": {
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2025-10": {
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLE",
+    "XLF"
+   ]
+  },
+  "2025-11": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLE"
+   ]
+  },
+  "2025-12": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLE"
+   ]
+  },
+  "2026-01": {
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO"
+   ]
+  },
+  "2026-02": {
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO"
+   ]
+  },
+  "2026-03": {
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLF"
+   ]
+  },
+  "2026-04": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLF"
+   ]
+  },
+  "2026-05": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLF"
+   ]
+  },
+  "2026-06": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLF"
+   ]
+  },
+  "2026-07": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLF"
+   ]
+  },
+  "2026-08": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLF"
+   ]
+  },
+  "2026-09": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "TLT",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLF"
+   ]
+  },
+  "2026-10": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLF"
+   ]
+  },
+  "2026-11": {
+   "trend_breakout": [
+    "BTC/USD",
+    "ETH/USD",
+    "GLD",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLE",
+    "XLF"
+   ],
+   "rsi2_reversion": [
+    "BTC/USD",
+    "GLD",
+    "IWM",
+    "QQQ",
+    "SPY",
+    "USO",
+    "XLF"
+   ]
+  }
+ }
+}
