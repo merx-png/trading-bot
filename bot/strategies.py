@@ -107,11 +107,52 @@ def orb_intraday(df: pd.DataFrame, p: dict, **_) -> pd.DataFrame:
     return out
 
 
+def trend_weekly(df: pd.DataFrame, p: dict, **_) -> pd.DataFrame:
+    """Trend di settimane: rottura del massimo di 55 giorni con medie 50 > 200.
+    Si esce quando il prezzo scende sotto il minimo degli ultimi 20 giorni (stop che segue il trend)."""
+    out = _frame(df)
+    a = atr(df)
+    c = df["close"]
+    prior_high = df["high"].rolling(p["entry_lookback"]).max().shift(1)
+    prior_low = df["low"].rolling(p["exit_lookback"]).min().shift(1)
+    out["entry"] = (c > prior_high) & (sma(c, 50) > sma(c, 200)) & a.notna()
+    out["stop_dist"] = p["stop_atr"] * a
+    out["exit_signal"] = c < prior_low
+    return out
+
+
+def momentum_rotation(df: pd.DataFrame, p: dict, peers: dict | None = None, symbol: str | None = None,
+                      **_) -> pd.DataFrame:
+    """Rotazione sui mercati più forti: ogni venerdì si tengono i top_n per rendimento degli ultimi ~6 mesi,
+    solo se sopra la media a 200 giorni. Si esce quando il mercato scivola fuori dai migliori."""
+    out = _frame(df)
+    if not peers or symbol not in peers:
+        return out
+    days = df.index.tz_convert(None).normalize()
+    mom = pd.DataFrame({
+        s: (c / c.shift(p["lookback"]) - 1).set_axis(c.index.tz_convert(None).normalize())
+        for s, c in peers.items()
+    })
+    mom = mom[~mom.index.duplicated()].reindex(days, method="ffill")
+    mom.index = df.index
+    rank = mom.rank(axis=1, ascending=False)[symbol]
+    a = atr(df)
+    c = df["close"]
+    friday = pd.Series(df.index.tz_convert("America/New_York").dayofweek == 4, index=df.index)
+    strong = (rank <= p["top_n"]) & (mom[symbol] > 0) & (c > sma(c, 200))
+    out["entry"] = friday & strong & a.notna()
+    out["stop_dist"] = p["stop_atr"] * a
+    out["exit_signal"] = friday & ((rank > p["top_n"] + 1) | (c < sma(c, 200)))
+    return out
+
+
 STRATEGIES = {
     "trend_breakout": trend_breakout,
     "rsi2_reversion": rsi2_reversion,
     "eia_inventory": eia_inventory,
     "orb_intraday": orb_intraday,
+    "trend_weekly": trend_weekly,
+    "momentum_rotation": momentum_rotation,
 }
 
 
@@ -122,3 +163,10 @@ def universe_for(name: str, cfg: dict) -> list[str]:
     if name == "eia_inventory":
         return u["oil"]
     return u["swing_stocks"] + u["swing_crypto"]
+
+
+def peers_for(name: str, data: dict, cfg: dict) -> dict | None:
+    """Prezzi di chiusura di tutti i mercati, per le strategie che confrontano i mercati tra loro."""
+    if name != "momentum_rotation":
+        return None
+    return {s: data[s]["close"] for s in universe_for(name, cfg) if s in data and len(data[s])}

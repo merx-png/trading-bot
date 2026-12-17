@@ -162,3 +162,30 @@ def test_symbol_selection_uses_in_sample_only(cfg):
     finally:
         bt.backtest_strategy = orig
     assert "B" in res["per_symbol_in_sample"] and res["out_of_sample"]["expectancy_r"] < 0
+
+
+def test_weekly_strategies_no_lookahead(cfg):
+    from bot.strategies import peers_for
+
+    data = {s: make_daily(n=500, seed=i, drift=0.0006) for i, s in
+            enumerate(cfg["universe"]["swing_stocks"] + cfg["universe"]["swing_crypto"])}
+    for name in ("trend_weekly", "momentum_rotation"):
+        p = cfg["strategies"][name]
+        full = STRATEGIES[name](data["SPY"], p, peers=peers_for(name, data, cfg), symbol="SPY")
+        cut_data = {s: d.iloc[:400] for s, d in data.items()}
+        cut = STRATEGIES[name](cut_data["SPY"], p, peers=peers_for(name, cut_data, cfg), symbol="SPY")
+        pd.testing.assert_series_equal(full["entry"].iloc[:400], cut["entry"], check_names=False)
+        pd.testing.assert_series_equal(full["exit_signal"].iloc[:400], cut["exit_signal"], check_names=False)
+
+
+def test_momentum_picks_strongest(cfg):
+    from bot.strategies import momentum_rotation, peers_for
+
+    data = {s: make_daily(n=400, seed=i, drift=0.0) for i, s in enumerate(["A", "B", "C", "D", "E"])}
+    data["A"] = make_daily(n=400, seed=99, drift=0.004)  # di gran lunga il più forte
+    p = dict(cfg["strategies"]["momentum_rotation"], top_n=1)
+    peers = {s: d["close"] for s, d in data.items()}
+    sig_a = momentum_rotation(data["A"], p, peers=peers, symbol="A")
+    assert sig_a["entry"].sum() > 10
+    for s in "BCDE":
+        assert momentum_rotation(data[s], p, peers=peers, symbol=s)["entry"].iloc[300:].sum() == 0

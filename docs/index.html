@@ -128,9 +128,10 @@
 <script>
 const STRATEGY_LABEL = {
   trend_breakout: "Rottura dei massimi", rsi2_reversion: "Rimbalzo (RSI 2)",
-  eia_inventory: "Scorte petrolio EIA", orb_intraday: "Rottura dell'apertura"
+  eia_inventory: "Scorte petrolio EIA", orb_intraday: "Rottura dell'apertura",
+  trend_weekly: "Trend di settimane", momentum_rotation: "Rotazione sui più forti"
 };
-const HORIZON_LABEL = {swing: "1-5 giorni", intraday: "In giornata"};
+const HORIZON_LABEL = {swing: "1-5 giorni", weekly: "Settimane", intraday: "In giornata"};
 const EVENT_LABEL = {
   entry: "Acquisto", exit: "Uscita", skip: "Scartato", risk: "Rischio", halt: "Stop", error: "Errore",
   warning: "Avviso", open: "Apertura", close: "Chiusura", validation: "Backtest", unfilled: "Non eseguito"

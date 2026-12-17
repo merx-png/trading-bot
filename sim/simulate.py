@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT))
 from bot.backtest import run_symbol, validate  # noqa: E402
 from bot.config import load_config  # noqa: E402
 from bot.data import add_session_columns  # noqa: E402
-from bot.strategies import STRATEGIES, universe_for  # noqa: E402
+from bot.strategies import STRATEGIES, peers_for, universe_for  # noqa: E402
 
 OUT = ROOT / "sim" / "results"
 DAILY = {"SPY": "SPY", "QQQ": "QQQ", "IWM": "IWM", "XLF": "XLF", "USO": "USO", "XLE": "XLE", "GLD": "GLD",
@@ -111,7 +111,7 @@ def candidate_trades(cfg: dict, daily: dict, intraday: dict) -> pd.DataFrame:
                 continue
             b = cfg["backtest"]
             cost = b["slippage_bps"] + (b.get("crypto_fee_bps", 25.0) if "/" in sym else b["commission_bps"])
-            sig = STRATEGIES[name](df, p)
+            sig = STRATEGIES[name](df, p, peers=peers_for(name, data, cfg), symbol=sym)
             for t in run_symbol(df, sig, p.get("max_hold_bars"), cost, sym):
                 pos = df.index.get_loc(t["entry_time"]) - 1  # barra del segnale
                 stop_pct = float(sig["stop_dist"].iloc[pos]) / float(df["open"].iloc[pos + 1])
@@ -128,24 +128,27 @@ def slice_before(data: dict, t: pd.Timestamp) -> dict:
 
 
 def simulate(cfg: dict, daily: dict, intraday: dict) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Portafoglio unico su tutto il periodo: il limite di posizioni vale anche per quelle aperte nei mesi
+    precedenti, e ogni guadagno o perdita conta nel mese in cui l'operazione si chiude."""
     r = cfg["risk"]
     trades = candidate_trades(cfg, daily, intraday)
     start = max(d.index[0] for d in daily.values()) + pd.DateOffset(months=13)  # serve storia per le medie a 200
     end = pd.Timestamp(LAST_MONTH + "-01", tz="UTC") + pd.offsets.MonthEnd(0)
     months = pd.period_range(start.tz_convert(None).to_period("M") + 1, end.tz_convert(None).to_period("M"), freq="M")
 
-    monthly, taken_all, approvals = [], [], {}
+    taken_all, approvals = [], {}
+    open_pos: list[dict] = []
     equity = cfg["account"]["starting_equity"]
+    realized_by_month: dict[str, float] = {}
     for m in months:
         m0 = pd.Timestamp(m.start_time, tz="UTC")
         m1 = pd.Timestamp(m.end_time, tz="UTC")
         val = validate(cfg, slice_before(daily, m0), slice_before(intraday, m0), None)
         ok = {n: set(v["symbols"]) for n, v in val.items() if v.get("validated")}
         approvals[str(m)] = {n: sorted(s) for n, s in ok.items()}
+        # capitale per dimensionare: quello realizzato fino a inizio mese
+        equity_m = cfg["account"]["starting_equity"] + sum(v for k, v in realized_by_month.items() if k < str(m))
         cand = trades[(trades["entry_time"] >= m0) & (trades["entry_time"] <= m1)] if len(trades) else trades
-        open_pos: list[dict] = []
-        taken = []
-        eq0 = equity
         for t in cand.itertuples(index=False):
             if t.strategy not in ok or t.symbol not in ok[t.strategy]:
                 continue
@@ -153,26 +156,41 @@ def simulate(cfg: dict, daily: dict, intraday: dict) -> tuple[pd.DataFrame, pd.D
             if len(open_pos) >= r["max_open_positions"] or any(p["symbol"] == t.symbol for p in open_pos):
                 continue
             frac = min(r["risk_per_trade_pct"] / 100 / t.stop_pct, r["max_position_pct"] / 100)
-            pnl = eq0 * frac * t.ret_pct / 100
-            rec = dict(t._asdict(), position_pct=round(frac * 100, 2), pnl_usd=round(pnl, 2), month=str(m))
+            pnl = equity_m * frac * t.ret_pct / 100
+            exit_month = str(t.exit_time.tz_convert(None).to_period("M"))
+            rec = dict(t._asdict(), position_pct=round(frac * 100, 2), pnl_usd=round(pnl, 2), month=str(m),
+                       exit_month=exit_month)
             open_pos.append(rec)
-            taken.append(rec)
-        pnl_m = sum(x["pnl_usd"] for x in taken)
-        cum = np.cumsum([0] + [x["pnl_usd"] for x in sorted(taken, key=lambda x: x["exit_time"])]) + eq0
+            taken_all.append(rec)
+            realized_by_month[exit_month] = realized_by_month.get(exit_month, 0.0) + pnl
+
+    monthly = []
+    eq = cfg["account"]["starting_equity"]
+    spy = daily.get("SPY")
+    for m in months:
+        m0 = pd.Timestamp(m.start_time, tz="UTC")
+        m1 = pd.Timestamp(m.end_time, tz="UTC")
+        closed = [x for x in taken_all if x["exit_month"] == str(m)]
+        pnl_m = realized_by_month.get(str(m), 0.0)
+        cum = np.cumsum([0] + [x["pnl_usd"] for x in sorted(closed, key=lambda x: x["exit_time"])]) + eq
         dd = float((cum / np.maximum.accumulate(cum) - 1).min() * 100)
-        equity += pnl_m
-        spy = daily.get("SPY")
         spy_ret = None
         if spy is not None:
             s = spy["close"]
             a, b2 = s[s.index < m0], s[s.index <= m1]
             if len(a) and len(b2):
                 spy_ret = float((b2.iloc[-1] / a.iloc[-1] - 1) * 100)
-        monthly.append({"month": str(m), "return_pct": round(pnl_m / eq0 * 100, 3), "trades": len(taken),
-                        "max_dd_pct": round(dd, 2), "strategies_active": ";".join(sorted(ok)) or "nessuna",
+        monthly.append({"month": str(m), "return_pct": round(pnl_m / eq * 100, 3), "trades": len(closed),
+                        "max_dd_pct": round(dd, 2),
+                        "strategies_active": ";".join(sorted(approvals[str(m)])) or "nessuna",
                         "spy_return_pct": round(spy_ret, 3) if spy_ret is not None else None})
-        taken_all += taken
-    return pd.DataFrame(monthly), pd.DataFrame(taken_all), approvals
+        eq += pnl_m
+    still_open = [x for x in taken_all if x["exit_month"] > LAST_MONTH]
+    taken = pd.DataFrame(taken_all)
+    if len(taken):
+        taken["month"] = taken["exit_month"]  # i resoconti mensili usano il mese di chiusura
+    approvals["_aperte_dopo_fine_periodo"] = len(still_open)
+    return pd.DataFrame(monthly), taken, approvals
 
 
 def summarize(monthly: pd.DataFrame, notes: list[str]) -> dict:
@@ -208,6 +226,29 @@ def summarize(monthly: pd.DataFrame, notes: list[str]) -> dict:
     }
 
 
+VARIANTS = {
+    "A_attuale": {"desc": "Come prima: solo 1-5 giorni (+ intraday se approvato)",
+                  "disable": ["trend_weekly", "momentum_rotation"], "risk": {}},
+    "B_settimanali": {"desc": "A + operazioni di settimane, stessi limiti di rischio",
+                      "disable": [], "risk": {}},
+    "C_piu_esposizione": {"desc": "B con max 8 posizioni e 30% per posizione (rischio 1% per operazione)",
+                          "disable": [], "risk": {"max_open_positions": 8, "max_position_pct": 30.0}},
+    "D_piu_rischio": {"desc": "C con rischio 1,5% per operazione",
+                      "disable": [], "risk": {"max_open_positions": 8, "max_position_pct": 30.0,
+                                              "risk_per_trade_pct": 1.5}},
+}
+
+
+def variant_cfg(base: dict, v: dict) -> dict:
+    import copy
+
+    cfg = copy.deepcopy(base)
+    for n in v["disable"]:
+        cfg["strategies"][n]["enabled"] = False
+    cfg["risk"].update(v["risk"])
+    return cfg
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--synthetic", action="store_true")
@@ -215,7 +256,7 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "error.txt").unlink(missing_ok=True)
     try:
-        cfg = load_config()
+        base = load_config()
         daily, intraday, notes = synthetic() if args.synthetic else download_real()
         if len(daily) < 5:
             raise RuntimeError(f"Dati reali insufficienti: {len(daily)} mercati scaricati. {notes}")
@@ -223,18 +264,28 @@ def main() -> int:
                      + " a " + max(d.index[-1] for d in daily.values()).date().isoformat())
         if intraday:
             notes.append("Barre 15 min da " + min(d.index[0] for d in intraday.values()).date().isoformat())
-        monthly, taken, approvals = simulate(cfg, daily, intraday)
-        monthly.to_csv(OUT / "monthly.csv", index=False)
-        summary = summarize(monthly, notes)
-        summary["approvals_by_month"] = approvals
-        (OUT / "summary.json").write_text(json.dumps(summary, indent=1, default=str, ensure_ascii=False))
+        comparison = {}
         cols = ["entry_time", "exit_time", "symbol", "strategy", "horizon", "entry", "exit", "reason", "r",
                 "position_pct", "pnl_usd"]
-        last = taken[taken["month"] == LAST_MONTH][cols] if len(taken) else pd.DataFrame(columns=cols)
-        last.to_csv(OUT / "last_month_journal.csv", index=False)
-        if len(taken):
-            taken.to_csv(OUT / "all_trades.csv", index=False)
-        print(json.dumps({k: v for k, v in summary.items() if k != "approvals_by_month"}, indent=1, default=str))
+        for name, v in VARIANTS.items():
+            cfg = variant_cfg(base, v)
+            monthly, taken, approvals = simulate(cfg, daily, intraday)
+            summary = summarize(monthly, notes)
+            summary["description"] = v["desc"]
+            if len(taken):
+                summary["by_strategy"] = {
+                    k: {"trades": int(len(g)), "pnl_usd": round(float(g["pnl_usd"].sum()), 2),
+                        "win_pct": round(float((g["pnl_usd"] > 0).mean() * 100), 1)}
+                    for k, g in taken.groupby("strategy")}
+            comparison[name] = summary
+            monthly.to_csv(OUT / f"monthly_{name}.csv", index=False)
+            last = taken[taken["month"] == LAST_MONTH][cols] if len(taken) else pd.DataFrame(columns=cols)
+            last.to_csv(OUT / f"last_month_journal_{name}.csv", index=False)
+            if name == "B_settimanali":
+                summary["approvals_by_month"] = approvals
+        (OUT / "variants.json").write_text(json.dumps(comparison, indent=1, default=str, ensure_ascii=False))
+        for name, sm in comparison.items():
+            print(name, {k: sm[k] for k in ("positive_months_pct", "mean_month_pct", "total_return_pct_compounded")})
         return 0
     except Exception:
         (OUT / "error.txt").write_text(traceback.format_exc())

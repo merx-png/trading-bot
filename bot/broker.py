@@ -212,7 +212,7 @@ class Broker:
     def find_bot_entry(self, key: str) -> dict | None:
         """Per una posizione che il diario non conosce: cerca l'ordine d'acquisto del bot che l'ha aperta.
 
-        Gli ordini del bot hanno client_order_id = <sw|in>-<strategia>-<SIMBOLO>-<AAAAMMGG>.
+        Gli ordini del bot hanno client_order_id = <sw|wk|in>-<strategia>-<SIMBOLO>-<AAAAMMGG>.
         """
         import re
         from datetime import datetime, timedelta, timezone
@@ -220,7 +220,7 @@ class Broker:
         from alpaca.trading.enums import OrderSide, QueryOrderStatus
         from alpaca.trading.requests import GetOrdersRequest
 
-        pat = re.compile(rf"^(sw|in)-([a-z0-9_]+)-{re.escape(key)}-(\d{{8}})$")
+        pat = re.compile(rf"^(sw|wk|in)-([a-z0-9_]+)-{re.escape(key)}-(\d{{8}})$")
         orders = self.client.get_orders(GetOrdersRequest(
             status=QueryOrderStatus.ALL, after=datetime.now(timezone.utc) - timedelta(days=10), nested=True,
             limit=500))
@@ -235,7 +235,8 @@ class Broker:
                     stop = float(leg.stop_price)
                 if leg.limit_price:
                     target = float(leg.limit_price)
-            return {"horizon": "swing" if m.group(1) == "sw" else "intraday", "strategy": m.group(2),
+            horizon = {"sw": "swing", "wk": "weekly", "in": "intraday"}[m.group(1)]
+            return {"horizon": horizon, "strategy": m.group(2),
                     "entry_time": (o.filled_at or o.submitted_at).isoformat(), "client_order_id": o.client_order_id,
                     "entry_price": float(o.filled_avg_price), "stop_price": stop, "target_price": target}
         return None

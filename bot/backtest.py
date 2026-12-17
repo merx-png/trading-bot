@@ -13,7 +13,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from .strategies import STRATEGIES, universe_for
+from .strategies import STRATEGIES, peers_for, universe_for
 
 
 def run_symbol(df: pd.DataFrame, sig: pd.DataFrame, max_hold: int | None, cost_bps: float, symbol: str) -> list[dict]:
@@ -90,12 +90,13 @@ def backtest_strategy(name: str, data: dict[str, pd.DataFrame], cfg: dict, eia=N
     p = cfg["strategies"][name]
     b = cfg["backtest"]
     trades: list[dict] = []
+    peers = peers_for(name, data, cfg)
     for sym in universe_for(name, cfg):
         df = data.get(sym)
         if df is None or len(df) < 50:
             continue
         cost = b["slippage_bps"] + (b.get("crypto_fee_bps", 25.0) if "/" in sym else b["commission_bps"])
-        sig = STRATEGIES[name](df, p, eia=eia)
+        sig = STRATEGIES[name](df, p, eia=eia, peers=peers, symbol=sym)
         trades += [dict(t, strategy=name) for t in run_symbol(df, sig, p.get("max_hold_bars"), cost, sym)]
     return trades
 
@@ -134,7 +135,7 @@ def validate(cfg: dict, daily: dict, intraday: dict, eia=None) -> dict:
         oos = [t for t in trades if t["entry_time"] >= cutoff and t["symbol"] in symbols]
         m_oos = metrics(oos, risk_pct)
         ok = (
-            m_oos["trades"] >= bt["min_trades_oos"]
+            m_oos["trades"] >= p.get("min_trades_oos", bt["min_trades_oos"])
             and m_oos["profit_factor"] >= bt["min_profit_factor"]
             and m_oos["expectancy_r"] > 0
         )

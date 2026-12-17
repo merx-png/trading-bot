@@ -34,7 +34,7 @@ from .data import (
 from .indicators import atr, sma
 from .journal import Journal, load_validation, save_validation
 from .risk import daily_loss_breached, filter_candidates, size_position
-from .strategies import STRATEGIES
+from .strategies import STRATEGIES, peers_for
 
 log = logging.getLogger("bot")
 
@@ -154,13 +154,13 @@ def routine_open(broker, agent_factory, cfg: dict, journal: Journal) -> None:
     candidates = []
     for name, v in validation.items():
         p = cfg["strategies"].get(name)
-        if not v.get("validated") or not p or not p.get("enabled", True) or p["horizon"] != "swing":
+        if not v.get("validated") or not p or not p.get("enabled", True) or p["horizon"] not in ("swing", "weekly"):
             continue
         for sym in v["symbols"]:
             df = daily.get(sym)
             if df is None or len(df) < 60:
                 continue
-            sig = STRATEGIES[name](df, p, eia=eia)
+            sig = STRATEGIES[name](df, p, eia=eia, peers=peers_for(name, daily, cfg), symbol=sym)
             last = sig.iloc[-1]
             if not bool(last["entry"]):
                 continue
@@ -169,7 +169,7 @@ def routine_open(broker, agent_factory, cfg: dict, journal: Journal) -> None:
                 "id": f"{name}:{sym}",
                 "strategy": name,
                 "symbol": sym,
-                "horizon": "swing",
+                "horizon": p["horizon"],
                 "price": round(price, 4),
                 "stop_dist": float(last["stop_dist"]),
                 "target_dist": float(last["target_dist"]) if pd.notna(last["target_dist"]) else None,
@@ -230,7 +230,8 @@ def enter(broker, candidates: list[dict], account: dict, positions: dict, cfg: d
             journal.event("risk", f"{c['symbol']} dimensione nulla o stop non valido")
             continue
         # id deterministico per giorno: se lo stato va perso, Alpaca rifiuta un secondo ordine identico
-        cid = f"{'in' if c['horizon'] == 'intraday' else 'sw'}-{c['strategy']}-{key}-{ny_now():%Y%m%d}"
+        prefix = {"intraday": "in", "weekly": "wk"}.get(c["horizon"], "sw")
+        cid = f"{prefix}-{c['strategy']}-{key}-{ny_now():%Y%m%d}"
         try:
             broker.buy(c["symbol"], sized.qty, sized.stop_price, sized.target_price, c["horizon"], cid)
         except Exception as e:
@@ -476,17 +477,21 @@ def routine_close(broker, agent_factory, cfg: dict, journal: Journal, market_ope
                       symbols=intraday_left)
 
     # 2) uscite swing: segnale della strategia o tempo massimo (solo a mercato aperto, tranne le crypto)
-    swing = {k: v for k, v in journal.positions.items() if v["horizon"] == "swing" and k in positions
+    swing = {k: v for k, v in journal.positions.items() if v["horizon"] in ("swing", "weekly") and k in positions
              and (market_open or is_crypto(v["symbol"]))}
     if swing:
-        daily = get_daily_bars(sorted({v["symbol"] for v in swing.values()}), days=420)
+        needed = {v["symbol"] for v in swing.values()}
+        if any(v["strategy"] == "momentum_rotation" for v in swing.values()):  # serve il confronto tra mercati
+            needed |= set(cfg["universe"]["swing_stocks"] + cfg["universe"]["swing_crypto"])
+        daily = get_daily_bars(sorted(needed), days=420)
         eia = get_eia_crude_stocks() if any(v["strategy"] == "eia_inventory" for v in swing.values()) else None
         for key, pos in swing.items():
             p = cfg["strategies"].get(pos["strategy"], {"max_hold_bars": 5})
             df = daily.get(pos["symbol"])
             reason = None
             if df is not None and len(df) > 60 and pos["strategy"] in STRATEGIES:
-                sig = STRATEGIES[pos["strategy"]](df, p, eia=eia)  # include la barra di oggi quasi completa
+                sig = STRATEGIES[pos["strategy"]](df, p, eia=eia, peers=peers_for(pos["strategy"], daily, cfg),
+                                                  symbol=pos["symbol"])  # include la barra di oggi quasi completa
                 if bool(sig["exit_signal"].iloc[-1]):
                     reason = "segnale di uscita della strategia"
                 entry_day = datetime.fromisoformat(pos["entry_time"]).astimezone(NY).date()
