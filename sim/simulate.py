@@ -236,6 +236,13 @@ VARIANTS = {
     "D_piu_rischio": {"desc": "C con rischio 1,5% per operazione",
                       "disable": [], "risk": {"max_open_positions": 8, "max_position_pct": 30.0,
                                               "risk_per_trade_pct": 1.5}},
+    "E_senza_rotazione": {"desc": "C senza la rotazione sui più forti (scelta fatta guardando questi stessi dati)",
+                          "disable": ["momentum_rotation"],
+                          "risk": {"max_open_positions": 8, "max_position_pct": 30.0}},
+    "F_senza_rotazione_piu_rischio": {"desc": "E con rischio 1,5% per operazione",
+                                      "disable": ["momentum_rotation"],
+                                      "risk": {"max_open_positions": 8, "max_position_pct": 30.0,
+                                               "risk_per_trade_pct": 1.5}},
 }
 
 
