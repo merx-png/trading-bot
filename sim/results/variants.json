@@ -6,25 +6,25 @@
   ],
   "months_tested": 34,
   "months_with_trades": 33,
-  "positive_months_pct": 58.8,
+  "positive_months_pct": 61.8,
   "positive_months_ci95": [
-   41.2,
-   73.5
+   44.1,
+   76.5
   ],
-  "positive_months_pct_when_trading": 60.6,
+  "positive_months_pct_when_trading": 63.6,
   "positive_when_trading_ci95": [
-   42.4,
-   75.8
+   48.5,
+   78.8
   ],
-  "mean_month_pct": 0.457,
+  "mean_month_pct": 0.488,
   "median_month_pct": 0.552,
   "worst_month": {
-   "month": "2024-12",
-   "return_pct": -3.674,
-   "trades": 17,
-   "max_dd_pct": -4.91,
+   "month": "2024-03",
+   "return_pct": -3.592,
+   "trades": 12,
+   "max_dd_pct": -3.98,
    "strategies_active": "rsi2_reversion;trend_breakout",
-   "spy_return_pct": -2.406
+   "spy_return_pct": 3.27
   },
   "best_month": {
    "month": "2026-08",
@@ -34,7 +34,7 @@
    "strategies_active": "rsi2_reversion;trend_breakout",
    "spy_return_pct": 2.68
   },
-  "total_return_pct_compounded": 15.95,
+  "total_return_pct_compounded": 17.18,
   "spy_positive_months_pct": 64.7,
   "spy_mean_month_pct": 1.388,
   "spy_total_return_pct_compounded": 56.75,
@@ -42,14 +42,14 @@
   "description": "Come prima: solo 1-5 giorni (+ intraday se approvato)",
   "by_strategy": {
    "rsi2_reversion": {
-    "trades": 201,
-    "pnl_usd": 3368.01,
-    "win_pct": 67.7
+    "trades": 200,
+    "pnl_usd": 3813.35,
+    "win_pct": 68.5
    },
    "trend_breakout": {
-    "trades": 172,
-    "pnl_usd": 12581.84,
-    "win_pct": 52.3
+    "trades": 170,
+    "pnl_usd": 13368.68,
+    "win_pct": 52.9
    }
   }
  },
@@ -60,23 +60,23 @@
   ],
   "months_tested": 34,
   "months_with_trades": 34,
-  "positive_months_pct": 52.9,
+  "positive_months_pct": 50.0,
   "positive_months_ci95": [
-   35.3,
-   70.6
+   32.4,
+   67.6
   ],
-  "positive_months_pct_when_trading": 52.9,
+  "positive_months_pct_when_trading": 50.0,
   "positive_when_trading_ci95": [
-   35.3,
-   70.6
+   32.4,
+   67.6
   ],
-  "mean_month_pct": 0.694,
-  "median_month_pct": 0.315,
+  "mean_month_pct": 0.717,
+  "median_month_pct": 0.105,
   "worst_month": {
    "month": "2026-11",
-   "return_pct": -5.974,
+   "return_pct": -4.785,
    "trades": 11,
-   "max_dd_pct": -6.01,
+   "max_dd_pct": -4.82,
    "strategies_active": "momentum_rotation;rsi2_reversion;trend_breakout;trend_weekly",
    "spy_return_pct": -3.017
   },
@@ -88,7 +88,7 @@
    "strategies_active": "momentum_rotation;rsi2_reversion;trend_breakout;trend_weekly",
    "spy_return_pct": 5.263
   },
-  "total_return_pct_compounded": 24.53,
+  "total_return_pct_compounded": 25.66,
   "spy_positive_months_pct": 64.7,
   "spy_mean_month_pct": 1.388,
   "spy_total_return_pct_compounded": 56.75,
@@ -96,24 +96,24 @@
   "description": "A + operazioni di settimane, stessi limiti di rischio",
   "by_strategy": {
    "momentum_rotation": {
-    "trades": 25,
-    "pnl_usd": -10851.28,
-    "win_pct": 24.0
+    "trades": 24,
+    "pnl_usd": -9528.59,
+    "win_pct": 25.0
    },
    "rsi2_reversion": {
-    "trades": 154,
-    "pnl_usd": 1989.43,
-    "win_pct": 65.6
+    "trades": 157,
+    "pnl_usd": 3602.64,
+    "win_pct": 66.9
    },
    "trend_breakout": {
-    "trades": 131,
-    "pnl_usd": 10014.34,
-    "win_pct": 50.4
+    "trades": 133,
+    "pnl_usd": 9812.77,
+    "win_pct": 51.1
    },
    "trend_weekly": {
-    "trades": 20,
-    "pnl_usd": 19562.65,
-    "win_pct": 45.0
+    "trades": 19,
+    "pnl_usd": 17969.11,
+    "win_pct": 42.1
    }
   },
   "approvals_by_month": {
@@ -739,6 +739,7 @@
      "GLD",
      "QQQ",
      "SPY",
+     "TLT",
      "USO",
      "XLE",
      "XLF"
@@ -783,6 +784,7 @@
      "GLD",
      "QQQ",
      "SPY",
+     "TLT",
      "USO",
      "XLE",
      "XLF"
@@ -961,6 +963,7 @@
      "GLD",
      "QQQ",
      "SPY",
+     "TLT",
      "USO",
      "XLE",
      "XLF"
@@ -999,16 +1002,6 @@
     ]
    },
    "2026-06": {
-    "trend_breakout": [
-     "BTC/USD",
-     "ETH/USD",
-     "GLD",
-     "QQQ",
-     "SPY",
-     "USO",
-     "XLE",
-     "XLF"
-    ],
     "rsi2_reversion": [
      "BTC/USD",
      "GLD",
@@ -1049,6 +1042,7 @@
      "GLD",
      "QQQ",
      "SPY",
+     "TLT",
      "USO",
      "XLE",
      "XLF"
@@ -1093,6 +1087,7 @@
      "GLD",
      "QQQ",
      "SPY",
+     "TLT",
      "USO",
      "XLE",
      "XLF"
@@ -1137,6 +1132,7 @@
      "GLD",
      "QQQ",
      "SPY",
+     "TLT",
      "USO",
      "XLE",
      "XLF"
@@ -1275,18 +1271,18 @@
   ],
   "months_tested": 34,
   "months_with_trades": 34,
-  "positive_months_pct": 55.9,
+  "positive_months_pct": 52.9,
   "positive_months_ci95": [
-   38.2,
-   73.5
+   35.3,
+   67.6
   ],
-  "positive_months_pct_when_trading": 55.9,
+  "positive_months_pct_when_trading": 52.9,
   "positive_when_trading_ci95": [
-   38.2,
-   73.5
+   35.3,
+   70.6
   ],
-  "mean_month_pct": 0.786,
-  "median_month_pct": 0.395,
+  "mean_month_pct": 0.713,
+  "median_month_pct": 0.335,
   "worst_month": {
    "month": "2026-11",
    "return_pct": -6.931,
@@ -1303,32 +1299,32 @@
    "strategies_active": "momentum_rotation;rsi2_reversion;trend_breakout;trend_weekly",
    "spy_return_pct": 5.263
   },
-  "total_return_pct_compounded": 27.62,
+  "total_return_pct_compounded": 24.55,
   "spy_positive_months_pct": 64.7,
   "spy_mean_month_pct": 1.388,
   "spy_total_return_pct_compounded": 56.75,
-  "months_bot_beat_spy_pct": 41.2,
+  "months_bot_beat_spy_pct": 38.2,
   "description": "B con max 8 posizioni e 30% per posizione (rischio 1% per operazione)",
   "by_strategy": {
    "momentum_rotation": {
     "trades": 26,
-    "pnl_usd": -13387.37,
+    "pnl_usd": -13170.24,
     "win_pct": 23.1
    },
    "rsi2_reversion": {
-    "trades": 165,
-    "pnl_usd": 3747.29,
-    "win_pct": 66.7
+    "trades": 167,
+    "pnl_usd": 4170.95,
+    "win_pct": 67.1
    },
    "trend_breakout": {
-    "trades": 136,
-    "pnl_usd": 11579.67,
-    "win_pct": 50.0
+    "trades": 137,
+    "pnl_usd": 11814.3,
+    "win_pct": 51.1
    },
    "trend_weekly": {
     "trades": 20,
-    "pnl_usd": 21730.25,
-    "win_pct": 45.0
+    "pnl_usd": 17878.02,
+    "win_pct": 40.0
    }
   }
  },
@@ -1339,18 +1335,18 @@
   ],
   "months_tested": 34,
   "months_with_trades": 34,
-  "positive_months_pct": 55.9,
+  "positive_months_pct": 52.9,
   "positive_months_ci95": [
-   38.2,
-   70.7
+   35.3,
+   67.6
   ],
-  "positive_months_pct_when_trading": 55.9,
+  "positive_months_pct_when_trading": 52.9,
   "positive_when_trading_ci95": [
-   38.2,
-   73.5
+   35.3,
+   70.6
   ],
-  "mean_month_pct": 1.038,
-  "median_month_pct": 0.475,
+  "mean_month_pct": 0.956,
+  "median_month_pct": 0.245,
   "worst_month": {
    "month": "2026-11",
    "return_pct": -10.196,
@@ -1367,7 +1363,7 @@
    "strategies_active": "momentum_rotation;rsi2_reversion;trend_breakout;trend_weekly",
    "spy_return_pct": 5.263
   },
-  "total_return_pct_compounded": 36.53,
+  "total_return_pct_compounded": 32.86,
   "spy_positive_months_pct": 64.7,
   "spy_mean_month_pct": 1.388,
   "spy_total_return_pct_compounded": 56.75,
@@ -1376,23 +1372,141 @@
   "by_strategy": {
    "momentum_rotation": {
     "trades": 26,
-    "pnl_usd": -20454.05,
+    "pnl_usd": -20076.14,
     "win_pct": 23.1
    },
    "rsi2_reversion": {
-    "trades": 165,
-    "pnl_usd": 3920.48,
-    "win_pct": 66.7
+    "trades": 167,
+    "pnl_usd": 4340.67,
+    "win_pct": 67.1
    },
    "trend_breakout": {
-    "trades": 136,
-    "pnl_usd": 15561.47,
-    "win_pct": 50.0
+    "trades": 137,
+    "pnl_usd": 15719.84,
+    "win_pct": 51.1
    },
    "trend_weekly": {
     "trades": 20,
-    "pnl_usd": 30930.39,
-    "win_pct": 45.0
+    "pnl_usd": 26477.48,
+    "win_pct": 40.0
+   }
+  }
+ },
+ "E_senza_rotazione": {
+  "notes": [
+   "Prezzi giornalieri da 2022-12-17 a 2026-12-17",
+   "Barre 15 min da 2026-09-25"
+  ],
+  "months_tested": 34,
+  "months_with_trades": 34,
+  "positive_months_pct": 52.9,
+  "positive_months_ci95": [
+   35.3,
+   70.6
+  ],
+  "positive_months_pct_when_trading": 52.9,
+  "positive_when_trading_ci95": [
+   35.3,
+   70.6
+  ],
+  "mean_month_pct": 0.993,
+  "median_month_pct": 0.383,
+  "worst_month": {
+   "month": "2025-02",
+   "return_pct": -4.581,
+   "trades": 11,
+   "max_dd_pct": -5.01,
+   "strategies_active": "rsi2_reversion;trend_breakout;trend_weekly",
+   "spy_return_pct": -1.269
+  },
+  "best_month": {
+   "month": "2024-11",
+   "return_pct": 7.852,
+   "trades": 21,
+   "max_dd_pct": -0.27,
+   "strategies_active": "rsi2_reversion;trend_breakout",
+   "spy_return_pct": 5.963
+  },
+  "total_return_pct_compounded": 37.46,
+  "spy_positive_months_pct": 64.7,
+  "spy_mean_month_pct": 1.388,
+  "spy_total_return_pct_compounded": 56.75,
+  "months_bot_beat_spy_pct": 41.2,
+  "description": "C senza la rotazione sui più forti (scelta fatta guardando questi stessi dati)",
+  "by_strategy": {
+   "rsi2_reversion": {
+    "trades": 175,
+    "pnl_usd": 4054.68,
+    "win_pct": 66.9
+   },
+   "trend_breakout": {
+    "trades": 146,
+    "pnl_usd": 15081.83,
+    "win_pct": 50.0
+   },
+   "trend_weekly": {
+    "trades": 25,
+    "pnl_usd": 18320.26,
+    "win_pct": 40.0
+   }
+  }
+ },
+ "F_senza_rotazione_piu_rischio": {
+  "notes": [
+   "Prezzi giornalieri da 2022-12-17 a 2026-12-17",
+   "Barre 15 min da 2026-09-25"
+  ],
+  "months_tested": 34,
+  "months_with_trades": 34,
+  "positive_months_pct": 52.9,
+  "positive_months_ci95": [
+   35.3,
+   70.6
+  ],
+  "positive_months_pct_when_trading": 52.9,
+  "positive_when_trading_ci95": [
+   35.3,
+   70.6
+  ],
+  "mean_month_pct": 1.337,
+  "median_month_pct": 0.224,
+  "worst_month": {
+   "month": "2024-03",
+   "return_pct": -5.387,
+   "trades": 12,
+   "max_dd_pct": -5.97,
+   "strategies_active": "rsi2_reversion;trend_breakout",
+   "spy_return_pct": 3.27
+  },
+  "best_month": {
+   "month": "2026-05",
+   "return_pct": 11.386,
+   "trades": 6,
+   "max_dd_pct": -1.24,
+   "strategies_active": "rsi2_reversion;trend_breakout;trend_weekly",
+   "spy_return_pct": 5.263
+  },
+  "total_return_pct_compounded": 52.4,
+  "spy_positive_months_pct": 64.7,
+  "spy_mean_month_pct": 1.388,
+  "spy_total_return_pct_compounded": 56.75,
+  "months_bot_beat_spy_pct": 41.2,
+  "description": "E con rischio 1,5% per operazione",
+  "by_strategy": {
+   "rsi2_reversion": {
+    "trades": 175,
+    "pnl_usd": 4785.15,
+    "win_pct": 66.9
+   },
+   "trend_breakout": {
+    "trades": 146,
+    "pnl_usd": 21821.35,
+    "win_pct": 50.0
+   },
+   "trend_weekly": {
+    "trades": 25,
+    "pnl_usd": 25795.61,
+    "win_pct": 40.0
    }
   }
  }
